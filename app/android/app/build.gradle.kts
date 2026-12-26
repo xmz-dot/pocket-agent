@@ -121,7 +121,9 @@ android {
     defaultConfig {
         applicationId = "io.github.ccch1mneyyy.dsh_app"
         if (variantSuffix.isNotEmpty()) applicationIdSuffix = variantSuffix
-        manifestPlaceholders["appLabel"] = when {
+        // DSH_APP_LABEL overrides the launcher name without touching this file, so a
+        // rebranded build can be produced from CI. Unset keeps the upstream names.
+        manifestPlaceholders["appLabel"] = providers.environmentVariable("DSH_APP_LABEL").orNull?.takeIf { it.isNotBlank() } ?: when {
             runBuild -> "DSH Run"
             sideBuild -> "DSH Go 测试"
             else -> "DSH Go"

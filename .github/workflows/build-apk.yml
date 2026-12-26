@@ -10,9 +10,9 @@
 # 一次手动触发 = 构建引擎 → 出包 → 上传 artifact。首次运行要把 Ubuntu base、
 # Node、DSH 装进 runtime/.cache，靠下面的缓存键，第二轮起才快。
 #
-# 出的是 side 包（--side）：包名 io.github.ccch1mneyyy.dsh_app.test、桌面名
-# 「DSH Go 测试」，与手机上已装的官方 DSH Go 并存，数据目录互不相干。更新检查
-# 仍指向上游发布源，提示新版本点了会因签名不同装不上（环境不脏，只是装着失败）。
+# 出的是改名后的 side 包：桌面名 Pocket Agent（DSH_APP_LABEL 覆盖），包名仍是
+# io.github.ccch1mneyyy.dsh_app.test，与手机上已装的官方 DSH Go 并存，数据目录
+# 互不相干。更新检查仍指向上游发布源，提示新版本点了会因签名不同装不上。
 name: Build APK
 
 on:
@@ -81,10 +81,16 @@ jobs:
 
       # tawcroot 与 root-pty 都按 NDK 28.2.13676358 编译，版本不符直接报错；
       # 上游把这版 NDK 预装在自托管机上，云端得自己装。
+      # sdkmanager 不在托管 runner 的 PATH 上，得从 cmdline-tools 里找；
+      # 不同镜像的目录名有差异，所以逐个探测而不是写死一条。
       - name: 安装固定版本 NDK
         run: |
           set -euo pipefail
-          sdkmanager --install "ndk;28.2.13676358"
+          sdkmanager=$(ls -1d "$ANDROID_HOME"/cmdline-tools/*/bin/sdkmanager 2>/dev/null | head -n 1 || true)
+          [ -n "$sdkmanager" ] || sdkmanager=$(command -v sdkmanager || true)
+          [ -n "$sdkmanager" ] || { echo "找不到 sdkmanager，ANDROID_HOME=$ANDROID_HOME" >&2; ls "$ANDROID_HOME" >&2; exit 1; }
+          yes | "$sdkmanager" --licenses > /dev/null 2>&1 || true
+          "$sdkmanager" --install "ndk;28.2.13676358"
           test -d "$ANDROID_HOME/ndk/28.2.13676358"
 
       # build-runtime.sh 用 gpgv 校验 Ubuntu 源的 InRelease 签名。
@@ -154,11 +160,14 @@ jobs:
           VERSION_NAME: ${{ inputs.version }}
           BUILD_NUMBER: ${{ inputs.build_number }}
           FLAVOR: ${{ inputs.flavor }}
+          # 桌面图标名与上游彻底分开，避免被当成官方包。
+          DSH_APP_LABEL: Pocket Agent
         run: |
           set -euo pipefail
-          # --side：包名加 .test 后缀、桌面名「DSH Go 测试」，与手机上的官方 DSH Go
-          # 并存；官方包的私钥拿不到，同包名换了签名的包 Android 直接拒装。
-          # side 构建本身就不带点赞提示，--no-star 不必再传；鲸鱼娘素材仍要跳过。
+          # --side：包名加 .test 后缀，与手机上的官方 DSH Go 并存；官方包的私钥
+          # 拿不到，同包名换了签名的包 Android 直接拒装。桌面名由上面的
+          # DSH_APP_LABEL 覆盖成 Pocket Agent。side 构建本身不带点赞提示，
+          # --no-star 不必再传；鲸鱼娘素材仍要跳过。
           args=(--build-name "${VERSION_NAME#v}" --no-companion --side -f "$FLAVOR")
           [ -z "$BUILD_NUMBER" ] || args+=(-n "$BUILD_NUMBER")
           tooling/build-apk.sh "${args[@]}"
@@ -171,7 +180,7 @@ jobs:
         run: |
           set -euo pipefail
           out=app/build/app/outputs/flutter-apk
-          name="dsh-go-${VERSION_NAME#v}-$FLAVOR-test.apk"
+          name="pocket-agent-${VERSION_NAME#v}-$FLAVOR.apk"
           mv "$out/app-$FLAVOR-release.apk" "$out/$name"
           (cd "$out" && sha256sum "$name" > SHA256SUMS)
           echo "out=$out" >> "$GITHUB_OUTPUT"
@@ -184,8 +193,8 @@ jobs:
       - name: 上传 APK
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: apk-${{ inputs.version }}-${{ inputs.flavor }}-test
+          name: apk-${{ inputs.version }}-${{ inputs.flavor }}
           path: |
-            ${{ steps.assets.outputs.out }}/dsh-go-*.apk
+            ${{ steps.assets.outputs.out }}/pocket-agent-*.apk
             ${{ steps.assets.outputs.out }}/SHA256SUMS
           retention-days: 14
