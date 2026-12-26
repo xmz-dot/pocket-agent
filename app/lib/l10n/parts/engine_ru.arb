@@ -379,5 +379,9 @@
   "enginePersonaSuffix": "Суффикс персоны",
   "enginePersonaFooter": "Добавляется в самое начало и конец системного промпта со следующего хода. Двойные фигурные скобки ссылаются на переменную; опечатка в имени приведёт к ошибке хода.",
   "engineActionCards": "Персональные рекомендации",
-  "engineActionCardsHint": "Карточки рекомендаций под ответами"
+  "engineActionCardsHint": "Карточки рекомендаций под ответами",
+  "engineConfigRepair": "Исправить конфиг",
+  "engineConfigRepairHint": "Если движок не запускается, проверить ключи off, исправить false и перезапустить.",
+  "engineConfigRepairTitle": "Исправление конфига",
+  "engineConfigRepairRunning": "Проверка и исправление…"
 }

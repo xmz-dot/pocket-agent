@@ -14483,6 +14483,10 @@ class L10nRu extends L10n {
 
   @override
   String get engineActionCardsHint => 'Карточки рекомендаций под ответами';
+  String get engineConfigRepair => 'Исправить конфиг';
+  String get engineConfigRepairHint => 'Если движок не запускается, проверить ключи off, исправить false и перезапустить.';
+  String get engineConfigRepairTitle => 'Исправление конфига';
+  String get engineConfigRepairRunning => 'Проверка и исправление…';
 
   @override
   String get featuresCordisSubtitle => 'Динамические плагины · Очищаются при перезапуске движка';

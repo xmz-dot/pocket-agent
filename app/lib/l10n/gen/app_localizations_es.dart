@@ -14062,6 +14062,10 @@ class L10nEs extends L10n {
 
   @override
   String get engineActionCardsHint => 'Tarjetas debajo de las respuestas';
+  String get engineConfigRepair => 'Reparar config';
+  String get engineConfigRepairHint => 'Si el motor no arranca, revisa si las claves off se escribieron como false, repáralas y reinicia.';
+  String get engineConfigRepairTitle => 'Reparar configuración';
+  String get engineConfigRepairRunning => 'Comprobando y reparando…';
 
   @override
   String get featuresCordisSubtitle => 'Plugins dinámicos · Se borran al reiniciar el motor';

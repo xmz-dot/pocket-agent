@@ -19,22 +19,27 @@
 library;
 
 /// GitHub repository the releases live in.
+/// Upstream DSH Go identity, kept for attribution, community and star hints.
 const updateRepo = 'ccch1mneyyy/dsh-go';
+
+/// Pocket Agent's own release repository. Its APKs are signed with this fork's
+/// key, so the updater must never read upstream manifests or mirrors.
+const releaseRepo = 'xmz-dot/pocket-agent';
 
 /// `releases/latest` of the REST API: tag, notes, assets with sizes and
 /// SHA-256 digests. Unauthenticated: 60 requests per hour per IP.
-final githubLatestApi = Uri.parse('https://api.github.com/repos/$updateRepo/releases/latest');
+final githubLatestApi = Uri.parse('https://api.github.com/repos/$releaseRepo/releases/latest');
 
 /// The latest release's page, for "open in browser".
-final githubReleasesPage = Uri.parse('https://github.com/$updateRepo/releases/latest');
+final githubReleasesPage = Uri.parse('https://github.com/$releaseRepo/releases/latest');
 
 /// A file attached to the latest release. github.com redirects to the asset
 /// CDN; not rate limited like the API and reachable through download mirrors.
-Uri githubLatestAsset(String name) => Uri.parse('https://github.com/$updateRepo/releases/latest/download/$name');
+Uri githubLatestAsset(String name) => Uri.parse('https://github.com/$releaseRepo/releases/latest/download/$name');
 
 /// A file attached to the release tagged [tag].
 Uri githubReleaseAsset(String tag, String name) =>
-    Uri.parse('https://github.com/$updateRepo/releases/download/$tag/$name');
+    Uri.parse('https://github.com/$releaseRepo/releases/download/$tag/$name');
 
 /// The share host (services/share-worker). It serves the beta channel under
 /// `/beta/`; public files come from [updateDownloadOrigin].
@@ -148,9 +153,9 @@ const publicMirrors = [
 ];
 
 const _unset = '\u0000';
-const _mirrorDefine = String.fromEnvironment('DSH_UPDATE_MIRROR', defaultValue: updateDownloadOrigin);
+const _mirrorDefine = String.fromEnvironment('DSH_UPDATE_MIRROR', defaultValue: '');
 const _feedDefine = String.fromEnvironment('DSH_UPDATE_FEED', defaultValue: _unset);
-const _mirrorsDefine = String.fromEnvironment('DSH_UPDATE_MIRRORS', defaultValue: _unset);
+const _mirrorsDefine = String.fromEnvironment('DSH_UPDATE_MIRRORS', defaultValue: '');
 const _channelDefine = String.fromEnvironment('DSH_UPDATE_CHANNEL');
 const _betaTokenDefine = String.fromEnvironment('DSH_BETA_CHANNEL_TOKEN');
 const _betaOriginDefine = String.fromEnvironment('DSH_BETA_CHANNEL_ORIGIN', defaultValue: updateMirrorOrigin);
@@ -175,7 +180,7 @@ UpdateSources defaultUpdateSources() => buildUpdateSources(
 /// strictly to `<mirror>/run/update.json` (no GitHub, no mirrors, no beta
 /// token); [channelToken] turns on the beta channel at [channelOrigin] ('' = off).
 UpdateSources buildUpdateSources({
-  String mirror = updateDownloadOrigin,
+  String mirror = '',
   String? feed,
   String? accelerators,
   String updateChannel = '',

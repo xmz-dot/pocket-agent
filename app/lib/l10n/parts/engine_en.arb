@@ -386,5 +386,9 @@
   "enginePersonaSuffix": "Persona suffix",
   "enginePersonaFooter": "Added at the very start and end of the system prompt, from the next turn. Double braces reference a variable; a misspelt one fails the turn.",
   "engineActionCards": "Personalized recommendations",
-  "engineActionCardsHint": "Cards below answers"
+  "engineActionCardsHint": "Cards below answers",
+  "engineConfigRepair": "Repair config",
+  "engineConfigRepairHint": "When the engine fails to start, check whether off keys became false, repair them, and restart.",
+  "engineConfigRepairTitle": "Config repair",
+  "engineConfigRepairRunning": "Checking and repairing…"
 }

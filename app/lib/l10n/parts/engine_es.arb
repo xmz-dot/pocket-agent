@@ -379,5 +379,9 @@
   "enginePersonaSuffix": "Sufijo de personalidad",
   "enginePersonaFooter": "Se añade al principio y al final del prompt del sistema a partir del siguiente turno. Las llaves dobles referencian una variable; si se escribe mal, el turno fallará.",
   "engineActionCards": "Recomendaciones personalizadas",
-  "engineActionCardsHint": "Tarjetas debajo de las respuestas"
+  "engineActionCardsHint": "Tarjetas debajo de las respuestas",
+  "engineConfigRepair": "Reparar config",
+  "engineConfigRepairHint": "Si el motor no arranca, revisa si las claves off se escribieron como false, repáralas y reinicia.",
+  "engineConfigRepairTitle": "Reparar configuración",
+  "engineConfigRepairRunning": "Comprobando y reparando…"
 }

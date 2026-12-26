@@ -13282,6 +13282,10 @@ class L10nZh extends L10n {
 
   @override
   String get engineActionCardsHint => '回答下方给出推荐卡片';
+  String get engineConfigRepair => '修复配置';
+  String get engineConfigRepairHint => '引擎启动不起来时，检查配置里的 off 键是否被写成 false，自动修复并重启。';
+  String get engineConfigRepairTitle => '配置修复';
+  String get engineConfigRepairRunning => '正在检查并修复…';
 
   @override
   String get featuresCordisSubtitle => '动态插件 · 引擎重启后清空';

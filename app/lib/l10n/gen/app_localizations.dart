@@ -24515,6 +24515,18 @@ abstract class L10n {
   /// **'回答下方给出推荐卡片'**
   String get engineActionCardsHint;
 
+  /// No description provided for @engineConfigRepair.
+  String get engineConfigRepair;
+
+  /// No description provided for @engineConfigRepairHint.
+  String get engineConfigRepairHint;
+
+  /// No description provided for @engineConfigRepairTitle.
+  String get engineConfigRepairTitle;
+
+  /// No description provided for @engineConfigRepairRunning.
+  String get engineConfigRepairRunning;
+
   /// No description provided for @featuresCordisSubtitle.
   ///
   /// In zh, this message translates to:

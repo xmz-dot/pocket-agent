@@ -44,7 +44,7 @@ FAKE_GH = """#!{python}
 import json, os, shutil, sys
 args = sys.argv[1:]
 open(os.environ["FAKE_LOG"], "a").write(" ".join(args) + "\\n")
-assert args[:1] == ["release"] and args[args.index("--repo") + 1] == "ccch1mneyyy/dsh-go", args
+assert args[:1] == ["release"] and args[args.index("--repo") + 1] == "xmz-dot/pocket-agent", args
 if args[1] == "list":
     print(os.environ["FAKE_RELEASES"])
 elif args[1] == "download":
@@ -187,11 +187,11 @@ class ReleaseBuildTest(unittest.TestCase):
         self.assertEqual(PACKAGE_RE.search(line).group(1), "io.github.ccch1mneyyy.dsh_app")
 
     def test_package_matches_channel(self):
-        check_package("release", "arm64", "io.github.ccch1mneyyy.dsh_app")
+        check_package("release", "arm64", "io.github.ccch1mneyyy.dsh_app.test")
         check_package("run", "arm64", "io.github.ccch1mneyyy.dsh_app.run")
         with self.assertRaisesRegex(ReleaseError, "expected 'io.github.ccch1mneyyy.dsh_app.run'"):
             check_package("run", "arm64", "io.github.ccch1mneyyy.dsh_app")
-        with self.assertRaisesRegex(ReleaseError, "expected 'io.github.ccch1mneyyy.dsh_app'"):
+        with self.assertRaisesRegex(ReleaseError, "expected 'io.github.ccch1mneyyy.dsh_app.test'"):
             check_package("release", "arm64", "io.github.ccch1mneyyy.dsh_app.run")
 
     def test_run_patch_prefix_and_local_cache(self):
@@ -244,7 +244,7 @@ class DesktopTest(unittest.TestCase):
     def test_disk_images_by_chip(self):
         with tempfile.TemporaryDirectory() as folder:
             root = pathlib.Path(folder)
-            arm, intel = root / "dsh-go-macos-arm64-2.3.0.dmg", root / "dsh-go-macos-x64-2.3.0.dmg"
+            arm, intel = root / "pocket-agent-macos-arm64-2.3.0.dmg", root / "pocket-agent-macos-x64-2.3.0.dmg"
             for path in (arm, intel):
                 path.write_bytes(path.name.encode())
             self.assertEqual(macos_images("release", [arm, intel]), {"macos-arm64": arm, "macos-x64": intel})
@@ -252,7 +252,7 @@ class DesktopTest(unittest.TestCase):
             for channel, paths in (
                 ("run", [arm]),
                 ("release", [arm, arm]),
-                ("release", [root / "dsh-go-macos-arm64-9.9.9.dmg"]),
+                ("release", [root / "pocket-agent-macos-arm64-9.9.9.dmg"]),
                 ("release", [root / "DSH Go.dmg"]),
             ):
                 with self.assertRaises(ReleaseError):
@@ -260,11 +260,11 @@ class DesktopTest(unittest.TestCase):
 
             out, sums = root / "out", []
             out.mkdir()
-            entry = desktop_entry(arm, "dsh-go-macos-arm64-2.3.0.dmg", out, "https://example.test/2.3.0/", sums)
+            entry = desktop_entry(arm, "pocket-agent-macos-arm64-2.3.0.dmg", out, "https://example.test/2.3.0/", sums)
             digest = hashlib.sha256(arm.name.encode()).hexdigest()
-            self.assertEqual(entry["url"], "https://example.test/2.3.0/dsh-go-macos-arm64-2.3.0.dmg")
+            self.assertEqual(entry["url"], "https://example.test/2.3.0/pocket-agent-macos-arm64-2.3.0.dmg")
             self.assertEqual((entry["size"], entry["sha256"]), (len(arm.name), digest))
-            self.assertEqual(sums, [f"{digest}  dsh-go-macos-arm64-2.3.0.dmg"])
+            self.assertEqual(sums, [f"{digest}  pocket-agent-macos-arm64-2.3.0.dmg"])
 
 
 class DeltaTest(unittest.TestCase):
@@ -277,7 +277,7 @@ class DeltaTest(unittest.TestCase):
         old, new = apk(self.dir / "old.apk", 1), apk(self.dir / "new.apk", 2, libapp_seed=1)
         with contextlib.redirect_stdout(io.StringIO()):
             patch = patch_from(old, "1.0.7+10311844", new, "1.0.8", self.dir / "out")
-        name = "dsh-go-1.0.8-from-1.0.7-arm64.dshdelta"
+        name = "pocket-agent-1.0.8-from-1.0.7-arm64.dshdelta"
         path = self.dir / "out" / name
         self.assertEqual(patch, {"from": sha(old), "fromVersion": "1.0.7+10311844", "name": name, "size": path.stat().st_size, "sha256": sha(path)})
         self.assertLess(patch["size"], 0.1 * new.stat().st_size)
@@ -355,7 +355,7 @@ class PublishedTest(unittest.TestCase):
     def release(self, tag, sums_for=None):
         folder = self.assets / tag
         folder.mkdir(parents=True)
-        name = f"dsh-go-{tag[1:]}-arm64.apk"
+        name = f"pocket-agent-{tag[1:]}-arm64.apk"
         path = apk(folder / name, 7)
         (folder / "SHA256SUMS").write_text(f"{sums_for or sha(path)}  {name}\n")
         return path
@@ -372,7 +372,7 @@ class PublishedTest(unittest.TestCase):
         original = self.release("v1.0.7")
         cache = self.dir / "cache"
         got = published_apk("v1.0.7", cache)
-        self.assertEqual(got, cache / "v1.0.7" / "dsh-go-1.0.7-arm64.apk")
+        self.assertEqual(got, cache / "v1.0.7" / "pocket-agent-1.0.7-arm64.apk")
         self.assertEqual(got.read_bytes(), original.read_bytes())
         self.assertEqual(published_apk("v1.0.7", cache), got)
         self.assertEqual(self.log.read_text().count("release download v1.0.7"), 1)

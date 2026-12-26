@@ -13337,6 +13337,10 @@ class L10nKo extends L10n {
 
   @override
   String get engineActionCardsHint => '답변 아래에 추천 카드를 표시해요';
+  String get engineConfigRepair => '설정 복구';
+  String get engineConfigRepairHint => '엔진이 시작되지 않을 때 off 키가 false로 바뀌었는지 확인하고 복구한 뒤 재시작합니다.';
+  String get engineConfigRepairTitle => '설정 복구';
+  String get engineConfigRepairRunning => '확인 및 복구 중…';
 
   @override
   String get featuresCordisSubtitle => '동적 플러그인 · 엔진 재시작 시 초기화됨';

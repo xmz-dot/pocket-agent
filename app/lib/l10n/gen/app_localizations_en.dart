@@ -13904,6 +13904,10 @@ class L10nEn extends L10n {
 
   @override
   String get engineActionCardsHint => 'Cards below answers';
+  String get engineConfigRepair => 'Repair config';
+  String get engineConfigRepairHint => 'When the engine fails to start, check whether off keys became false, repair them, and restart.';
+  String get engineConfigRepairTitle => 'Config repair';
+  String get engineConfigRepairRunning => 'Checking and repairing…';
 
   @override
   String get featuresCordisSubtitle => 'Dynamic plugins · Cleared when the engine restarts';

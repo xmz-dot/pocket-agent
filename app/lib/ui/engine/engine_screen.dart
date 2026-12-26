@@ -8,8 +8,11 @@ import '../../l10n/l10n.dart';
 import '../../runtime/runtime_bridge.dart';
 import '../../runtime/runtime_state.dart';
 import '../../runtime/local_footprint.dart';
+import '../../share_code/guest_fs.dart';
 import '../../state/android_features.dart';
+import '../../state/engine_config_doctor.dart';
 import '../../state/engine_control.dart';
+import '../../state/hosts_state.dart';
 import '../../state/runtime_capabilities_state.dart';
 import '../../state/safe_mode_state.dart';
 import '../../state/settings_state.dart';
@@ -84,6 +87,33 @@ class EngineScreen extends ConsumerWidget {
 
   void _push(BuildContext context, Widget page) =>
       Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => page));
+
+  Future<void> _repairConfig(BuildContext context, WidgetRef ref) async {
+    final l10n = context.l10n;
+    final container = ProviderScope.containerOf(context, listen: false);
+    final ok = await showAppDialog<bool>(
+      context: context,
+      builder: (dialog) => AlertDialog(
+        title: Text(l10n.engineConfigRepairTitle),
+        content: Text(l10n.engineConfigRepairHint),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(dialog, false), child: Text(l10n.commonCancel)),
+          FilledButton(onPressed: () => Navigator.pop(dialog, true), child: Text(l10n.engineConfigRepair)),
+        ],
+      ),
+    );
+    if (ok != true) return;
+    final result = await repairEngineConfig(container);
+    if (!context.mounted) return;
+    await showAppDialog<void>(
+      context: context,
+      builder: (dialog) => AlertDialog(
+        title: Text(l10n.engineConfigRepairTitle),
+        content: Text(result.message),
+        actions: [TextButton(onPressed: () => Navigator.pop(dialog), child: Text(l10n.commonClose))],
+      ),
+    );
+  }
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -207,6 +237,13 @@ class EngineScreen extends ConsumerWidget {
                   subtitle: l10n.phoneEngineDiagnosticsHint,
                   onTap: () => _push(context, const DiagnosticsPage()),
                 ),
+                if (ref.watch(activeHostProvider).isLocal)
+                  SettingsTile(
+                    icon: AppIcons.tool,
+                    title: l10n.engineConfigRepair,
+                    subtitle: l10n.engineConfigRepairHint,
+                    onTap: () => unawaited(_repairConfig(context, ref)),
+                  ),
               ],
             ),
             // iOS runs what the virtual shell can't in Linux, installed here on demand.

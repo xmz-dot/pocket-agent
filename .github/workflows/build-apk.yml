@@ -12,7 +12,8 @@
 #
 # 出的是改名后的 side 包：桌面名 Pocket Agent（DSH_APP_LABEL 覆盖），包名仍是
 # io.github.ccch1mneyyy.dsh_app.test，与手机上已装的官方 DSH Go 并存，数据目录
-# 互不相干。更新检查仍指向上游发布源，提示新版本点了会因签名不同装不上。
+# 互不相干。更新检查指向本仓库 xmz-dot/pocket-agent 的 Release，用同一把签名密钥
+# 覆盖安装；发布时须把 APK、SHA256SUMS、update.json 一并挂到对应 tag。
 name: Build APK
 
 on:

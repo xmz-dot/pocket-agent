@@ -13310,6 +13310,10 @@ class L10nJa extends L10n {
 
   @override
   String get engineActionCardsHint => '回答の下におすすめカードを表示します';
+  String get engineConfigRepair => '設定を修復';
+  String get engineConfigRepairHint => 'エンジンが起動しないとき、off キーが false になっていないか確認して修復し再起動します。';
+  String get engineConfigRepairTitle => '設定の修復';
+  String get engineConfigRepairRunning => '確認と修復中…';
 
   @override
   String get featuresCordisSubtitle => '動的プラグイン · エンジン再起動時にクリア';
