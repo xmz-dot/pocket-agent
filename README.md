@@ -1,3 +1,13 @@
+> **非官方修改版 · Unofficial fork**
+>
+> 这是 [ccch1mneyyy/dsh-Go](https://github.com/ccch1mneyyy/dsh-Go) 的个人修改版，改名为
+> Pocket Agent，仅自用/测试，与原作者无任何隶属关系，不代表官方发布。代码沿用上游
+> AGPL-3.0，修改内容见提交历史。安装包使用自签名证书，无法与官方版互相覆盖安装。
+>
+> Personal rebrand of [ccch1mneyyy/dsh-Go](https://github.com/ccch1mneyyy/dsh-Go): renamed
+> to Pocket Agent, self-signed, not affiliated with or endorsed by the upstream author.
+> Licensed AGPL-3.0, same as upstream.
+
 <p align="center">
   <b>English</b> · <a href="README.zh.md">简体中文</a> · <a href="README.ja.md">日本語</a> · <a href="README.ru.md">Русский</a> · <a href="README.ko.md">한국어</a> · <a href="README.es.md">Español</a>
 </p>
