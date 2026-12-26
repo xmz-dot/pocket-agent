@@ -92,6 +92,11 @@ jobs:
           yes | "$sdkmanager" --licenses > /dev/null 2>&1 || true
           "$sdkmanager" --install "ndk;28.2.13676358"
           test -d "$ANDROID_HOME/ndk/28.2.13676358"
+          # 托管 runner 预装了别的 NDK 并设了 ANDROID_NDK_HOME，而 tawcroot 的
+          # build.py 优先读这个变量，会拿错版本报 "needs NDK 28.2.13676358"。
+          # 覆盖成刚装的这一个，后续步骤和 Gradle 都对齐。
+          echo "ANDROID_NDK_HOME=$ANDROID_HOME/ndk/28.2.13676358" >> "$GITHUB_ENV"
+          echo "ANDROID_NDK_ROOT=$ANDROID_HOME/ndk/28.2.13676358" >> "$GITHUB_ENV"
 
       # build-runtime.sh 用 gpgv 校验 Ubuntu 源的 InRelease 签名。
       - name: 安装引擎构建所需的系统包
