@@ -1,0 +1,191 @@
+# 在 GitHub 托管的 runner 上出正式签名的 APK。
+#
+# 上游 release-apk.yml 绑死自托管 runner（runs-on: [self-hosted, dsh-go-release]），
+# fork 后没有那台机器，点下去只会无限排队；这里改用 ubuntu-latest，把自托管机上
+# 本来现成的四件东西自己补上：Gradle、固定版本 NDK、引擎下载缓存、签名密钥。
+#
+# 注意 gradlew 不入库（app/android/.gitignore 排掉），所以 Gradle 必须由
+# setup-gradle 提供，Flutter 找不到 wrapper 时会退回 PATH 上的 gradle。
+#
+# 一次手动触发 = 构建引擎 → 出包 → 上传 artifact。首次运行要把 Ubuntu base、
+# Node、DSH 装进 runtime/.cache，靠下面的缓存键，第二轮起才快。
+#
+# 出的是 side 包（--side）：包名 io.github.ccch1mneyyy.dsh_app.test、桌面名
+# 「DSH Go 测试」，与手机上已装的官方 DSH Go 并存，数据目录互不相干。更新检查
+# 仍指向上游发布源，提示新版本点了会因签名不同装不上（环境不脏，只是装着失败）。
+name: Build APK
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 版本名，不带前导 v（形如 2.3.3-fork.1）
+        required: true
+        type: string
+        default: 2.3.3-fork.1
+      build_number:
+        description: versionCode，格式 MMDDhhmm（如 11211800）；留空取构建分钟
+        required: false
+        type: string
+      flavor:
+        description: 目标架构
+        required: true
+        type: choice
+        default: arm64
+        options:
+          - arm64
+          - x64
+
+permissions:
+  contents: read
+
+concurrency:
+  group: build-apk-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  FLUTTER_VERSION: 3.47.7
+  GRADLE_VERSION: 9.3.1
+  TZ: Asia/Shanghai
+
+jobs:
+  apk:
+    name: 构建 ${{ inputs.flavor }} 正式签名包
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: actions/setup-java@b843ebf9b913146b38da2eaa7aeddf76074ae1ad # v6.1.0
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: stable
+          cache: true
+
+      - uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
+        with:
+          gradle-version: ${{ env.GRADLE_VERSION }}
+
+      - name: 缓存 pub 包
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.pub-cache
+          key: pub-cache-${{ runner.os }}-${{ runner.arch }}-${{ env.FLUTTER_VERSION }}-${{ hashFiles('app/pubspec.lock', 'packages/*/pubspec.lock') }}
+          restore-keys: |
+            pub-cache-${{ runner.os }}-${{ runner.arch }}-${{ env.FLUTTER_VERSION }}-
+
+      # tawcroot 与 root-pty 都按 NDK 28.2.13676358 编译，版本不符直接报错；
+      # 上游把这版 NDK 预装在自托管机上，云端得自己装。
+      - name: 安装固定版本 NDK
+        run: |
+          set -euo pipefail
+          sdkmanager --install "ndk;28.2.13676358"
+          test -d "$ANDROID_HOME/ndk/28.2.13676358"
+
+      # build-runtime.sh 用 gpgv 校验 Ubuntu 源的 InRelease 签名。
+      - name: 安装引擎构建所需的系统包
+        run: |
+          set -euo pipefail
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq gpgv xz-utils
+
+      - name: Flutter 依赖与 local.properties
+        working-directory: app
+        run: |
+          set -euo pipefail
+          flutter pub get --enforce-lockfile
+          printf 'sdk.dir=%s\nflutter.sdk=%s\n' "$ANDROID_HOME" "$FLUTTER_ROOT" > android/local.properties
+
+      - name: 恢复引擎下载缓存
+        id: runtime-cache
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: runtime/.cache
+          key: runtime-downloads-v1-${{ hashFiles('runtime/build-runtime.sh', 'runtime/locks/**') }}
+          restore-keys: runtime-downloads-v1-
+
+      - name: 构建运行时（引擎 + proot）
+        run: |
+          set -euo pipefail
+          case "${{ inputs.flavor }}" in
+            arm64) abi=arm64-v8a ;;
+            x64)   abi=x86_64 ;;
+          esac
+          bash runtime/build-runtime.sh "$abi"
+
+      - name: 保存引擎下载缓存
+        if: always()
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: runtime/.cache
+          key: ${{ steps.runtime-cache.outputs.cache-primary-key }}
+
+      # Gradle 从 app/android 读 key.properties，storeFile 按该目录解析，所以
+      # 密钥落在 runner 临时目录并写绝对路径，构建结束即删。
+      - name: 写入签名密钥
+        env:
+          KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          STORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          : "${KEYSTORE_BASE64:?缺少 secret ANDROID_KEYSTORE_BASE64}"
+          : "${STORE_PASSWORD:?缺少 secret ANDROID_KEYSTORE_PASSWORD}"
+          : "${KEY_ALIAS:?缺少 secret ANDROID_KEY_ALIAS}"
+          : "${KEY_PASSWORD:?缺少 secret ANDROID_KEY_PASSWORD}"
+          store="$RUNNER_TEMP/release.jks"
+          umask 077
+          printf '%s' "$KEYSTORE_BASE64" | base64 -d > "$store"
+          {
+            echo "storeFile=$store"
+            echo "storePassword=$STORE_PASSWORD"
+            echo "keyAlias=$KEY_ALIAS"
+            echo "keyPassword=$KEY_PASSWORD"
+          } > app/android/key.properties
+
+      - name: 出包
+        env:
+          VERSION_NAME: ${{ inputs.version }}
+          BUILD_NUMBER: ${{ inputs.build_number }}
+          FLAVOR: ${{ inputs.flavor }}
+        run: |
+          set -euo pipefail
+          # --side：包名加 .test 后缀、桌面名「DSH Go 测试」，与手机上的官方 DSH Go
+          # 并存；官方包的私钥拿不到，同包名换了签名的包 Android 直接拒装。
+          # side 构建本身就不带点赞提示，--no-star 不必再传；鲸鱼娘素材仍要跳过。
+          args=(--build-name "${VERSION_NAME#v}" --no-companion --side -f "$FLAVOR")
+          [ -z "$BUILD_NUMBER" ] || args+=(-n "$BUILD_NUMBER")
+          tooling/build-apk.sh "${args[@]}"
+
+      - name: 整理产物与校验和
+        id: assets
+        env:
+          VERSION_NAME: ${{ inputs.version }}
+          FLAVOR: ${{ inputs.flavor }}
+        run: |
+          set -euo pipefail
+          out=app/build/app/outputs/flutter-apk
+          name="dsh-go-${VERSION_NAME#v}-$FLAVOR-test.apk"
+          mv "$out/app-$FLAVOR-release.apk" "$out/$name"
+          (cd "$out" && sha256sum "$name" > SHA256SUMS)
+          echo "out=$out" >> "$GITHUB_OUTPUT"
+          cat "$out/SHA256SUMS"
+
+      - name: 删除签名密钥
+        if: always()
+        run: rm -f "$RUNNER_TEMP/release.jks" app/android/key.properties
+
+      - name: 上传 APK
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: apk-${{ inputs.version }}-${{ inputs.flavor }}-test
+          path: |
+            ${{ steps.assets.outputs.out }}/dsh-go-*.apk
+            ${{ steps.assets.outputs.out }}/SHA256SUMS
+          retention-days: 14
